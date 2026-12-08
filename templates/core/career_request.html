@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Request a career — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="mb-4">
+    <a href="{% url 'career_list' %}" class="small text-decoration-none">
+      <i class="bi bi-arrow-left"></i> Back to careers
+    </a>
+    <h1 class="h2 mt-2 mb-1">Can't find your career?</h1>
+    <p class="text-muted mb-0">
+      Tell us the career you have in mind. An administrator will review it and, if it fits,
+      add it to the catalogue. You can keep using SkillPath while you wait.
+    </p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card sp-card mb-4">
+        <div class="card-body p-4">
+          <h5 class="mb-1">1. Check the catalogue first</h5>
+          <p class="text-muted small">
+            Search by name. We will show the existing profile or similar careers you can explore.
+          </p>
+          <form method="get" class="row g-2">
+            <div class="col-sm-8">
+              <label class="visually-hidden" for="career-search">Career name</label>
+              <input class="form-control" id="career-search" type="search" name="q"
+                     value="{{ query }}" placeholder="e.g. Data Analyst">
+            </div>
+            <div class="col-sm-4 d-grid">
+              <button class="btn btn-outline-secondary" type="submit">
+                <i class="bi bi-search"></i> Check
+              </button>
+            </div>
+          </form>
+
+          {% if existing_career %}
+            <div class="alert alert-success mt-3 mb-0">
+              <strong>{{ existing_career.title }}</strong> already exists in SkillPath, so you do
+              not need to request it.
+              <a href="{% url 'career_detail' existing_career.slug %}" class="alert-link">
+                Open its profile
+              </a>.
+            </div>
+          {% elif query and not similar_careers %}
+            <div class="alert alert-info mt-3 mb-0">
+              No existing career matches “{{ query }}”. You can request it below.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if similar_careers %}
+        <div class="card sp-card mb-4">
+          <div class="card-body p-4">
+            <h5 class="mb-1">Similar careers you can explore</h5>
+            <p class="text-muted small">
+              These already exist in SkillPath and may be close to what you are looking for.
+            </p>
+            <div class="list-group list-group-flush">
+              {% for career in similar_careers %}
+                <div class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <div>
+                    <a href="{% url 'career_detail' career.slug %}" class="fw-semibold text-decoration-none">
+                      {{ career.title }}
+                    </a>
+                    <span class="d-block small text-muted">{{ career.summary }}</span>
+                    <span class="d-flex flex-wrap gap-1 mt-1">
+                      {% for field in career.fields.all %}
+                        <span class="badge sp-badge-soft">{{ field.name }}</span>
+                      {% endfor %}
+                    </span>
+                  </div>
+                  <a href="{% url 'career_detail' career.slug %}" class="btn btn-sm btn-outline-secondary">
+                    View profile
+                  </a>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="card sp-card">
+        <div class="card-body p-4">
+          <h5 class="mb-1">2. Request the career</h5>
+          <p class="text-muted small">
+            The career name is required. The other two fields are optional but help the reviewer.
+          </p>
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label class="form-label" for="{{ form.career_name.id_for_label }}">
+                Career name <span class="text-danger">*</span>
+              </label>
+              {{ form.career_name }}
+              {% for error in form.career_name.errors %}
+                <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label" for="{{ form.description.id_for_label }}">
+                {{ form.description.label }}
+              </label>
+              {{ form.description }}
+              {% for error in form.description.errors %}
+                <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label" for="{{ form.requested_category.id_for_label }}">
+                {{ form.requested_category.label }}
+              </label>
+              {{ form.requested_category }}
+              <div class="form-text">Not sure? Leave it as “I'm not sure”.</div>
+              {% for error in form.requested_category.errors %}
+                <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn sp-btn-primary" type="submit">
+                Submit for review <i class="bi bi-send"></i>
+              </button>
+              <a href="{% url 'career_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card sp-card">
+        <div class="card-body p-4">
+          <h5 class="mb-3">Your recent requests</h5>
+          {% for item in my_requests %}
+            <div class="border-bottom py-2">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <span class="fw-semibold">{{ item.career_name }}</span>
+                {% include "core/_status_badge.html" with status=item.status %}
+              </div>
+              <span class="d-block small text-muted">
+                Submitted {{ item.submitted_at|date:"j M Y" }}
+              </span>
+              {% if item.admin_note %}
+                <span class="d-block small text-muted">Note: {{ item.admin_note }}</span>
+              {% endif %}
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0">You have not requested a career yet.</p>
+          {% endfor %}
+          <a href="{% url 'my_requests' %}" class="btn btn-sm btn-outline-secondary mt-3">
+            View all my requests
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

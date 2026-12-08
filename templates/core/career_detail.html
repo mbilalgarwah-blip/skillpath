@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ career.title }} — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <a href="{% url 'career_list' %}" class="small text-decoration-none">
+    <i class="bi bi-arrow-left"></i> Back to careers
+  </a>
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-8">
+      <div class="card sp-card">
+        <div class="card-body p-4 p-md-5">
+          <div class="d-flex flex-wrap gap-1 mb-3">
+            {% for field in career.fields.all %}
+              <span class="badge sp-badge-soft">{{ field.major_category.icon }} {{ field.name }}</span>
+            {% endfor %}
+          </div>
+          <h1 class="h2 mb-2">{{ career.title }}</h1>
+          <p class="lead text-muted">{{ career.summary }}</p>
+
+          <h5 class="mt-4">What this career is about</h5>
+          <p>{{ career.description }}</p>
+
+          {% if tasks %}
+            <h5 class="mt-4">Typical tasks</h5>
+            <ul class="sp-list">
+              {% for task in tasks %}<li>{{ task }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+
+          {% if tools %}
+            <h5 class="mt-4">Tools and technologies</h5>
+            <div class="d-flex flex-wrap gap-2">
+              {% for tool in tools %}<span class="sp-chip">{{ tool }}</span>{% endfor %}
+            </div>
+          {% endif %}
+
+          {% if career.education %}
+            <h5 class="mt-4">Education and qualifications</h5>
+            <p>{{ career.education }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card sp-card mb-4">
+        <div class="card-body p-4">
+          {% if selected_career.id == career.id %}
+            <p class="small text-success mb-2"><i class="bi bi-check-circle-fill"></i> This is your selected career.</p>
+            <a href="{% url 'skill_assessment' %}" class="btn sp-btn-primary w-100">Continue to skill assessment</a>
+          {% else %}
+            <h6 class="mb-2">Is this the one?</h6>
+            <p class="small text-muted">Choose this career to assess your skills and build a roadmap.</p>
+            <form method="post" action="{% url 'choose_career' career.slug %}">
+              {% csrf_token %}
+              <button class="btn sp-btn-primary w-100" type="submit">
+                Choose {{ career.title }}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card sp-card mb-4">
+        <div class="card-body p-4">
+          <h6 class="mb-3">Required skills</h6>
+          <ul class="list-unstyled sp-skill-list mb-0">
+            {% for link in career.skill_links.all %}
+              <li>
+                <span>{{ link.skill.name }}</span>
+                <span class="text-muted small">{{ link.required_level }}/100</span>
+              </li>
+            {% empty %}
+              <li class="text-muted small">No skills configured yet.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="card sp-card">
+        <div class="card-body p-4">
+          <h6 class="mb-3">Interests that point here</h6>
+          <div class="d-flex flex-wrap gap-2">
+            {% for link in career.interest_links.all %}
+              <span class="sp-chip">{{ link.interest.name }} <span class="text-muted">· {{ link.weight }}/5</span></span>
+            {% empty %}
+              <span class="text-muted small">No interest mapping configured yet.</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if related_careers %}
+    <div class="mt-5">
+      <h5 class="mb-3">Related careers</h5>
+      <div class="row g-4">
+        {% for item in related_careers %}
+          <div class="col-md-6 col-xl-4">
+            <div class="card sp-card h-100">
+              <div class="card-body d-flex flex-column p-4">
+                <h6 class="mb-1">
+                  <a href="{% url 'career_detail' item.slug %}" class="text-decoration-none">{{ item.title }}</a>
+                </h6>
+                <p class="text-muted small mb-2">{{ item.summary }}</p>
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                  {% for field in item.fields.all %}
+                    <span class="badge sp-badge-soft">{{ field.name }}</span>
+                  {% endfor %}
+                </div>
+                <a href="{% url 'career_detail' item.slug %}" class="btn btn-sm btn-outline-secondary mt-auto">
+                  View profile
+                </a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

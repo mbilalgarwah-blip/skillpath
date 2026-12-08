@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}SkillPath — Find the career that fits you{% endblock %}
+
+{% block content %}
+<section class="sp-hero">
+  <div class="container py-5">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="badge sp-badge-soft mb-3">Career discovery for students</span>
+        <h1 class="display-4 fw-bold mb-3">Find the career that fits <span class="sp-underline">you</span>.</h1>
+        <p class="lead text-white-50 mb-4">
+          Explore {{ career_count }} careers across {{ category_count }} fields, take a short
+          interest quiz, see your best matches, then find the exact skills you are missing
+          and a roadmap to close them.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'register' %}" class="btn btn-lg sp-btn-accent">
+            Start Your Career Journey <i class="bi bi-arrow-right"></i>
+          </a>
+          <a href="{% url 'login' %}" class="btn btn-lg btn-outline-light">I already have an account</a>
+        </div>
+        <p class="small text-white-50 mt-4 mb-0">
+          No paid services. Matches are calculated by a transparent rule-based engine.
+        </p>
+      </div>
+      <div class="col-lg-6">
+        <div class="sp-hero-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="small text-uppercase text-white-50">Sample match</span>
+            <span class="badge bg-success-subtle text-success-emphasis">Illustration</span>
+          </div>
+          <div class="sp-demo-row">
+            <span>Software Developer</span><span class="sp-demo-score">94%</span>
+          </div>
+          <div class="progress sp-progress mb-3"><div class="progress-bar" style="width: 94%"></div></div>
+          <div class="sp-demo-row">
+            <span>Data Analyst</span><span class="sp-demo-score">87%</span>
+          </div>
+          <div class="progress sp-progress mb-3"><div class="progress-bar" style="width: 87%"></div></div>
+          <div class="sp-demo-row">
+            <span>UI/UX Designer</span><span class="sp-demo-score">82%</span>
+          </div>
+          <div class="progress sp-progress"><div class="progress-bar" style="width: 82%"></div></div>
+          <p class="small text-white-50 mt-3 mb-0">
+            Example figures only — your own percentages come from your answers.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container py-5">
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card h-100 sp-card">
+        <div class="card-body">
+          <div class="sp-icon"><i class="bi bi-compass"></i></div>
+          <h5 class="card-title">Discover your direction</h5>
+          <p class="card-text text-muted mb-0">
+            Browse categories and fields, or answer 18 short scenarios about what you enjoy to
+            see which careers fit you best.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 sp-card">
+        <div class="card-body">
+          <div class="sp-icon"><i class="bi bi-bar-chart-line"></i></div>
+          <h5 class="card-title">See your real gaps</h5>
+          <p class="card-text text-muted mb-0">
+            Rate your current skills against what a career actually needs, and see the exact
+            points you are missing.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 sp-card">
+        <div class="card-body">
+          <div class="sp-icon"><i class="bi bi-signpost-2"></i></div>
+          <h5 class="card-title">Follow a roadmap</h5>
+          <p class="card-text text-muted mb-0">
+            Get an ordered learning plan that starts with foundations, and track each step as you
+            complete it.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container pb-5">
+  <h2 class="h4 mb-3">Explore career areas</h2>
+  <div class="d-flex flex-wrap gap-2">
+    {% for category in categories %}
+      <a class="sp-chip" href="{% url 'login' %}?next={% url 'career_list' %}">
+        <span>{{ category.icon }}</span> {{ category.name }}
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="sp-strip py-5">
+  <div class="container">
+    <div class="row g-4 text-center">
+      <div class="col-md-4">
+        <div class="sp-step-number mx-auto mb-2">1</div>
+        <h6>Tell us what interests you</h6>
+        <p class="small text-muted mb-0">Answer 18 short scenario questions.</p>
+      </div>
+      <div class="col-md-4">
+        <div class="sp-step-number mx-auto mb-2">2</div>
+        <h6>Choose a career</h6>
+        <p class="small text-muted mb-0">Read the profile, tasks, tools and required skills.</p>
+      </div>
+      <div class="col-md-4">
+        <div class="sp-step-number mx-auto mb-2">3</div>
+        <h6>Close your skill gaps</h6>
+        <p class="small text-muted mb-0">Rate your skills and work through the roadmap.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Careers — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="mb-4">
+    <p class="text-uppercase small text-muted mb-1">Path A · I know my career</p>
+    <h1 class="h2">Explore careers</h1>
+    <p class="text-muted mb-0">
+      Open a profile to see what the work involves, then choose it to assess your skills.
+    </p>
+  </div>
+
+  <div class="card sp-card mb-4">
+    <div class="card-body p-4">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-lg-5">
+          <label class="form-label small text-muted" for="career-search">Search careers</label>
+          <input class="form-control" id="career-search" type="search" name="q"
+                 value="{{ query }}" placeholder="e.g. Nurse, Data Scientist, Electrician">
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <label class="form-label small text-muted" for="category-filter">Major category</label>
+          <select class="form-select" id="category-filter" name="category">
+            <option value="">All categories</option>
+            {% for category in categories %}
+              <option value="{{ category.slug }}" {% if active_category.id == category.id %}selected{% endif %}>
+                {{ category.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <label class="form-label small text-muted" for="field-filter">Career field</label>
+          <select class="form-select" id="field-filter" name="field">
+            <option value="">All fields</option>
+            {% for field in fields %}
+              <option value="{{ field.slug }}" {% if active_field.id == field.id %}selected{% endif %}>
+                {{ field.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-lg-1 d-grid">
+          <button class="btn sp-btn-primary" type="submit" aria-label="Search">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </form>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <span class="small text-muted">
+          {{ career_total }} career{{ career_total|pluralize }}
+          {% if active_category %}in {{ active_category.name }}{% endif %}
+          {% if active_field %}· {{ active_field.name }}{% endif %}
+          {% if query %}· matching “{{ query }}”{% endif %}
+        </span>
+        {% if query or active_category or active_field %}
+          <a href="{% url 'career_list' %}" class="small">Clear filters</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{% url 'career_list' %}" class="sp-chip {% if not active_category %}active{% endif %}">All categories</a>
+    {% for category in categories %}
+      <a href="{% url 'career_list' %}?category={{ category.slug }}"
+         class="sp-chip {% if active_category.id == category.id %}active{% endif %}">
+        <span>{{ category.icon }}</span> {{ category.name }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="card sp-card mb-4">
+    <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h5 class="mb-1">Can't find your career?</h5>
+        <p class="text-muted small mb-0">
+          Tell us the career you have in mind. An administrator reviews it and can add it to
+          SkillPath, together with similar careers you can explore now.
+        </p>
+      </div>
+      <a href="{% url 'career_request' %}" class="btn sp-btn-primary">
+        Request a career <i class="bi bi-plus-lg"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    {% for career in careers %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card sp-card h-100">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <h5 class="mb-0">{{ career.title }}</h5>
+              {% if selected_career.id == career.id %}
+                <span class="badge bg-success-subtle text-success-emphasis">Selected</span>
+              {% endif %}
+            </div>
+            <p class="text-muted small mb-2">{{ career.summary }}</p>
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              {% for field in career.fields.all %}
+                <span class="badge sp-badge-soft">{{ field.name }}</span>
+              {% endfor %}
+            </div>
+            <div class="mt-auto d-flex gap-2">
+              <a href="{% url 'career_detail' career.slug %}" class="btn btn-sm btn-outline-secondary">View profile</a>
+              <form method="post" action="{% url 'choose_career' career.slug %}">
+                {% csrf_token %}
+                <button class="btn btn-sm sp-btn-primary" type="submit">Choose</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="alert alert-info">
+          No careers match these filters. Try another category or search term, or
+          <a href="{% url 'career_request' %}" class="alert-link">request the career you want</a>.
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="mt-4" aria-label="Career pages">
+      <ul class="pagination justify-content-center">
+        <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+          <a class="page-link"
+             href="?{% if query_string %}{{ query_string }}&{% endif %}page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}">
+            Previous
+          </a>
+        </li>
+        {% for num in page_obj.paginator.page_range %}
+          {% if num == page_obj.number %}
+            <li class="page-item active" aria-current="page"><span class="page-link">{{ num }}</span></li>
+          {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+            <li class="page-item">
+              <a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ num }}">{{ num }}</a>
+            </li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+          <a class="page-link"
+             href="?{% if query_string %}{{ query_string }}&{% endif %}page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}">
+            Next
+          </a>
+        </li>
+      </ul>
+    </nav>
+    <p class="text-center small text-muted">
+      Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ career_total }} careers.
+    </p>
+  {% endif %}
+</div>
+{% endblock %}

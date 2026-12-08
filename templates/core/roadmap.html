@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Learning roadmap — {{ career.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="mb-4">
+    <p class="text-uppercase small text-muted mb-1">Learning roadmap</p>
+    <h1 class="h2">{{ career.title }}</h1>
+    <p class="text-muted mb-0">
+      Ordered from foundational skills to advanced ones. Only skills with a gap appear here.
+    </p>
+  </div>
+
+  {% if steps %}
+    <div class="card sp-card mb-4">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-semibold">Overall progress</span>
+          <span class="text-muted small">{{ completed }} of {{ steps|length }} steps completed</span>
+        </div>
+        <div class="progress sp-progress">
+          <div class="progress-bar" style="width: {{ percent }}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sp-timeline">
+      {% for step in steps %}
+        <div class="sp-timeline-item status-{{ step.status }}">
+          <div class="sp-timeline-dot">{{ step.step }}</div>
+          <div class="card sp-card flex-grow-1">
+            <div class="card-body p-4">
+              <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                  <h5 class="mb-1">{{ step.skill.name }}</h5>
+                  <span class="badge sp-badge-soft">Gap {{ step.gap }} points</span>
+                  <span class="badge sp-badge-soft">{{ step.current }} → {{ step.required }}</span>
+                </div>
+                <span class="sp-status sp-status-{{ step.status }}">
+                  {% if step.status == "completed" %}Completed
+                  {% elif step.status == "in_progress" %}In progress
+                  {% else %}Not started{% endif %}
+                </span>
+              </div>
+              <p class="small text-muted mt-2 mb-3">{{ step.reason }}</p>
+              <form method="post" action="{% url 'update_roadmap_status' %}" class="d-flex flex-wrap gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="skill_id" value="{{ step.skill.id }}">
+                <button class="btn btn-sm {% if step.status == 'not_started' %}sp-btn-primary{% else %}btn-outline-secondary{% endif %}"
+                        name="status" value="not_started" type="submit">Not started</button>
+                <button class="btn btn-sm {% if step.status == 'in_progress' %}sp-btn-primary{% else %}btn-outline-secondary{% endif %}"
+                        name="status" value="in_progress" type="submit">In progress</button>
+                <button class="btn btn-sm {% if step.status == 'completed' %}sp-btn-primary{% else %}btn-outline-secondary{% endif %}"
+                        name="status" value="completed" type="submit">Completed</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card sp-card">
+      <div class="card-body p-4 text-center">
+        <div class="sp-icon mx-auto"><i class="bi bi-trophy"></i></div>
+        <h5>No gaps left</h5>
+        <p class="text-muted mb-3">
+          You already meet every required skill level for this career, or you have not rated your
+          skills yet.
+        </p>
+        <a href="{% url 'skill_assessment' %}" class="btn sp-btn-primary">Review my skill levels</a>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <a href="{% url 'skill_gap' %}" class="btn btn-outline-secondary">Back to gap analysis</a>
+    <a href="{% url 'career_list' %}" class="btn btn-outline-secondary">Explore another career</a>
+  </div>
+</div>
+{% endblock %}

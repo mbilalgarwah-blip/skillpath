@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Skill gap analysis — {{ career.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="mb-4">
+    <p class="text-uppercase small text-muted mb-1">Skill gap analysis</p>
+    <h1 class="h2">{{ career.title }}</h1>
+    <p class="text-muted mb-0">
+      Gap = target level − your current level. Anything already at or above the target is marked as
+      met.
+    </p>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="card sp-stat">
+        <div class="card-body">
+          <div class="sp-stat-value">{{ rows|length }}</div>
+          <div class="sp-stat-label">Skills assessed</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card sp-stat">
+        <div class="card-body">
+          <div class="sp-stat-value">{{ missing|length }}</div>
+          <div class="sp-stat-label">Skills to improve</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card sp-stat">
+        <div class="card-body">
+          <div class="sp-stat-value">{{ average_gap }}</div>
+          <div class="sp-stat-label">Average gap (points)</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card sp-stat">
+        <div class="card-body">
+          <div class="sp-stat-value">{{ met_count }}</div>
+          <div class="sp-stat-label">Skills already met</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card sp-card">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Skill</th>
+            <th>Current</th>
+            <th>Target</th>
+            <th>Gap</th>
+            <th class="pe-4" style="min-width: 160px;">Progress</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td class="ps-4">
+                <span class="fw-semibold">{{ row.skill.name }}</span>
+                {% if row.note %}<span class="d-block small text-muted">{{ row.note }}</span>{% endif %}
+              </td>
+              <td>{{ row.current }}</td>
+              <td>{{ row.required }}</td>
+              <td>
+                {% if row.gap == 0 %}
+                  <span class="badge bg-success-subtle text-success-emphasis">Met</span>
+                {% else %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis">−{{ row.gap }}</span>
+                {% endif %}
+              </td>
+              <td class="pe-4">
+                <div class="progress sp-progress sp-progress-target">
+                  <div class="progress-bar sp-bar-current" style="width: {{ row.current }}%"></div>
+                  <div class="sp-target-mark" style="left: {{ row.required }}%"></div>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td class="ps-4 py-4 text-muted">No skills configured for this career yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if biggest and biggest.gap > 0 %}
+    <div class="alert alert-light border mt-4">
+      <strong>Biggest gap:</strong> {{ biggest.skill.name }} ({{ biggest.gap }} points).
+      That is usually the best place to start.
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <a href="{% url 'roadmap' %}" class="btn sp-btn-primary btn-lg">
+      View my learning roadmap <i class="bi bi-arrow-right"></i>
+    </a>
+    <a href="{% url 'skill_assessment' %}" class="btn btn-outline-secondary btn-lg">Update my levels</a>
+  </div>
+</div>
+{% endblock %}

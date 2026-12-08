@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <p class="text-uppercase small text-muted mb-1">Student dashboard</p>
+      <h1 class="h2 mb-0">Hello, {{ user.first_name|default:user.username }}</h1>
+    </div>
+    {% if selected_career %}
+      <div class="sp-selected-pill">
+        <span class="text-muted small d-block">Selected career</span>
+        <strong>{{ selected_career.title }}</strong>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card sp-card h-100 sp-path-card">
+        <div class="card-body p-4">
+          <div class="sp-icon"><i class="bi bi-check2-circle"></i></div>
+          <h5>I know my career</h5>
+          <p class="text-muted">
+            Go straight to a career you already have in mind, rate your current skills and get a
+            learning roadmap.
+          </p>
+          <a href="{% url 'career_list' %}" class="btn sp-btn-primary">
+            Browse careers <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card sp-card h-100 sp-path-card">
+        <div class="card-body p-4">
+          <div class="sp-icon"><i class="bi bi-stars"></i></div>
+          <h5>Help me discover my career</h5>
+          <p class="text-muted">
+            Answer {{ quiz_total }} short scenarios about what you enjoy. SkillPath shows your
+            strongest interest areas and the careers that fit them.
+          </p>
+          <a href="{% url 'discover' %}" class="btn sp-btn-primary">
+            Start discovery <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-7">
+      <div class="card sp-card h-100">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Your top matches</h5>
+            {% if top_recommendations %}
+              <a href="{% url 'recommendations' %}" class="small">See all</a>
+            {% endif %}
+          </div>
+          {% for rec in top_recommendations %}
+            <div class="mb-3">
+              <div class="d-flex justify-content-between">
+                <a href="{% url 'career_detail' rec.career.slug %}" class="fw-semibold text-decoration-none">
+                  {{ rec.career.title }}
+                </a>
+                <span class="fw-bold sp-text-primary">{{ rec.score }}%</span>
+              </div>
+              <div class="progress sp-progress mt-1">
+                <div class="progress-bar" style="width: {{ rec.score }}%"></div>
+              </div>
+            </div>
+          {% empty %}
+            <p class="text-muted mb-2">
+              You have not finished the interest quiz yet.
+              {% if quiz_answered %}You have answered {{ quiz_answered }} of {{ quiz_total }} questions.{% endif %}
+            </p>
+            <a href="{% url 'assessment' %}" class="btn btn-sm btn-outline-secondary">
+              Take the interest quiz
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card sp-card h-100">
+        <div class="card-body p-4">
+          <h5 class="mb-3">Your progress</h5>
+          <ul class="list-unstyled sp-checklist mb-3">
+            <li class="{% if selected_categories %}done{% endif %}">
+              <i class="bi bi-{% if selected_categories %}check-circle-fill{% else %}circle{% endif %}"></i>
+              Career areas chosen
+              {% if selected_categories %}
+                <span class="text-muted small d-block ms-4">
+                  {% for category in selected_categories %}{{ category.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                </span>
+              {% endif %}
+            </li>
+            <li class="{% if quiz_completed or quiz_answered %}done{% endif %}">
+              <i class="bi bi-{% if quiz_completed or quiz_answered %}check-circle-fill{% else %}circle{% endif %}"></i>
+              Interest quiz ({{ quiz_answered }}/{{ quiz_total }})
+            </li>
+            <li class="{% if selected_career %}done{% endif %}">
+              <i class="bi bi-{% if selected_career %}check-circle-fill{% else %}circle{% endif %}"></i>
+              Career selected
+            </li>
+            <li>
+              <i class="bi bi-circle"></i>
+              Skills, gaps and roadmap
+            </li>
+          </ul>
+          <div class="d-grid gap-2">
+            <a href="{% url 'assessment' %}" class="btn btn-outline-secondary btn-sm">Update my interest profile</a>
+            {% if selected_career %}
+              <a href="{% url 'skill_assessment' %}" class="btn btn-outline-secondary btn-sm">Update my skill levels</a>
+              <a href="{% url 'roadmap' %}" class="btn btn-outline-secondary btn-sm">Open my roadmap</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card sp-card mt-4">
+    <div class="card-body p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="mb-0">My requests</h5>
+          <p class="text-muted small mb-0">
+            Careers and interests you asked SkillPath to add. An administrator reviews each one.
+          </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'career_request' %}" class="btn btn-sm btn-outline-secondary">
+            Request a career
+          </a>
+          <a href="{% url 'my_requests' %}" class="btn btn-sm sp-btn-primary">View all requests</a>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6">
+          <h6 class="d-flex align-items-center gap-2">
+            Career requests
+            {% if pending_career_count %}
+              <span class="badge bg-warning-subtle text-warning-emphasis">
+                {{ pending_career_count }} pending
+              </span>
+            {% endif %}
+          </h6>
+          {% for item in career_requests %}
+            <div class="d-flex justify-content-between align-items-start gap-2 border-top py-2">
+              <span>
+                <span class="fw-semibold">{{ item.career_name }}</span>
+                <span class="d-block small text-muted">{{ item.submitted_at|date:"j M Y" }}</span>
+              </span>
+              {% include "core/_status_badge.html" with status=item.status %}
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0">
+              No career requests yet. <a href="{% url 'career_request' %}">Request a missing career</a>.
+            </p>
+          {% endfor %}
+        </div>
+
+        <div class="col-md-6">
+          <h6 class="d-flex align-items-center gap-2">
+            Interest requests
+            {% if pending_interest_count %}
+              <span class="badge bg-warning-subtle text-warning-emphasis">
+                {{ pending_interest_count }} pending
+              </span>
+            {% endif %}
+          </h6>
+          {% for item in interest_requests %}
+            <div class="d-flex justify-content-between align-items-start gap-2 border-top py-2">
+              <span>
+                <span class="fw-semibold">{{ item.interest_name }}</span>
+                <span class="d-block small text-muted">{{ item.submitted_at|date:"j M Y" }}</span>
+              </span>
+              {% include "core/_status_badge.html" with status=item.status %}
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0">
+              No custom interests yet.
+              <a href="{% url 'assessment' %}">Add your own interest</a> on the assessment page.
+            </p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

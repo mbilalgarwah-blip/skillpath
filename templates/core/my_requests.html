@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}My requests — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <p class="text-uppercase small text-muted mb-1">My requests</p>
+      <h1 class="h2 mb-0">Careers and interests you asked for</h1>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'career_request' %}" class="btn btn-outline-secondary">Request a career</a>
+      <a href="{% url 'assessment' %}" class="btn sp-btn-primary">Add an interest</a>
+    </div>
+  </div>
+
+  {% if pending_count %}
+    <div class="alert alert-warning">
+      <i class="bi bi-hourglass-split"></i>
+      You have {{ pending_count }} request{{ pending_count|pluralize }} waiting for review.
+    </div>
+  {% endif %}
+
+  <div class="card sp-card mb-4">
+    <div class="card-body p-4">
+      <h5 class="mb-3">Career requests</h5>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Career</th>
+              <th scope="col">Related category</th>
+              <th scope="col">Submitted</th>
+              <th scope="col">Status</th>
+              <th scope="col">Reviewer note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in career_requests %}
+              <tr>
+                <td>
+                  <span class="fw-semibold">{{ item.career_name }}</span>
+                  {% if item.description %}
+                    <span class="d-block small text-muted">{{ item.description|truncatechars:90 }}</span>
+                  {% endif %}
+                  {% if item.approved_career %}
+                    <a href="{% url 'career_detail' item.approved_career.slug %}" class="small">
+                      Open the approved profile
+                    </a>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">
+                  {{ item.requested_category.name|default:"—" }}
+                </td>
+                <td class="small text-muted">{{ item.submitted_at|date:"j M Y, H:i" }}</td>
+                <td>{% include "core/_status_badge.html" with status=item.status %}</td>
+                <td class="small text-muted">{{ item.admin_note|default:"—" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-muted py-3">
+                  No career requests yet.
+                  <a href="{% url 'career_request' %}">Request a career</a> if yours is missing.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card sp-card">
+    <div class="card-body p-4">
+      <h5 class="mb-3">Interest requests</h5>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Interest</th>
+              <th scope="col">Your explanation</th>
+              <th scope="col">Submitted</th>
+              <th scope="col">Status</th>
+              <th scope="col">Reviewer note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in interest_requests %}
+              <tr>
+                <td>
+                  <span class="fw-semibold">{{ item.interest_name }}</span>
+                  {% if item.approved_interest %}
+                    <span class="d-block small text-success">Now in the assessment</span>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">{{ item.explanation|default:"—"|truncatechars:90 }}</td>
+                <td class="small text-muted">{{ item.submitted_at|date:"j M Y, H:i" }}</td>
+                <td>{% include "core/_status_badge.html" with status=item.status %}</td>
+                <td class="small text-muted">{{ item.admin_note|default:"—" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-muted py-3">
+                  No interest requests yet.
+                  <a href="{% url 'assessment' %}">Add your own interest</a> on the assessment page.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

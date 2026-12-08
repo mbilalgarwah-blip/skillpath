@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block title %}Your interest profile — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+
+  {% if not session %}
+    <div class="card sp-card">
+      <div class="card-body p-4 p-md-5 text-center">
+        <div class="sp-icon mx-auto"><i class="bi bi-stars"></i></div>
+        <h1 class="h3">Take the interest quiz first</h1>
+        <p class="text-muted mx-auto" style="max-width: 40rem;">
+          Answer {{ question_total }} short scenarios about what you enjoy. SkillPath will show your
+          strongest interest areas, the career fields that match them and real careers from the
+          catalogue.
+        </p>
+        <a href="{% url 'assessment' %}" class="btn sp-btn-primary btn-lg">
+          Start the interest quiz <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  {% else %}
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+      <div>
+        <p class="text-uppercase small text-muted mb-1">Interest quiz results</p>
+        <h1 class="h2 mb-1">Your interest profile</h1>
+        <p class="text-muted mb-0">
+          Completed {{ session.completed_at|date:"j M Y" }} · {{ session.answers.count }} answers ·
+          {{ area_results|length }} interest areas scored
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'assessment' %}" class="btn btn-outline-secondary">Retake the quiz</a>
+        <a href="{% url 'career_list' %}" class="btn sp-btn-primary">Browse all careers</a>
+      </div>
+    </div>
+
+    {% if is_strong %}
+      <h2 class="h5">Primary interest areas</h2>
+      <p class="text-muted small">
+        These are the areas your answers pointed to most strongly. You can have more than one.
+      </p>
+      <div class="row g-3">
+        {% for row in primary_results %}
+          <div class="col-md-6 col-xl-4">
+            <div class="card sp-card h-100 sp-area-card">
+              <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start">
+                  <span class="sp-icon-sm">{{ row.area.icon|default:"🎯" }}</span>
+                  <span class="sp-score">{{ row.percent }}%</span>
+                </div>
+                <h3 class="h5 mt-2 mb-1">{{ row.area.name }}</h3>
+                <p class="small text-muted mb-2">{{ row.area.description }}</p>
+                <div class="progress sp-progress mb-3">
+                  <div class="progress-bar" style="width: {{ row.percent }}%"></div>
+                </div>
+                <p class="small mb-3"><i class="bi bi-info-circle"></i> {{ row.explanation }}</p>
+                <div class="d-flex flex-wrap gap-1 mt-auto">
+                  {% for category in row.area.categories.all %}
+                    <a class="badge sp-badge-soft text-decoration-none"
+                       href="{% url 'career_list' %}?category={{ category.slug }}">{{ category.name }}</a>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if secondary_results %}
+        <h2 class="h5 mt-5">Secondary interest areas</h2>
+        <p class="text-muted small">Also worth exploring, but less central to your answers.</p>
+        <div class="row g-3">
+          {% for row in secondary_results %}
+            <div class="col-md-6 col-xl-4">
+              <div class="card sp-card h-100 sp-area-card sp-area-secondary">
+                <div class="card-body p-4">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <h3 class="h6 mb-1">{{ row.area.icon|default:"🎯" }} {{ row.area.name }}</h3>
+                    <span class="fw-bold sp-text-primary">{{ row.percent }}%</span>
+                  </div>
+                  <div class="progress sp-progress my-2">
+                    <div class="progress-bar sp-bar-secondary" style="width: {{ row.percent }}%"></div>
+                  </div>
+                  <p class="small text-muted mb-0">{{ row.explanation }}</p>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="alert alert-warning">
+        <h2 class="h6 alert-heading"><i class="bi bi-compass"></i> No single area stands out yet</h2>
+        <p class="mb-1">
+          Your answers did not strongly favour one area. That is completely normal, especially
+          when you are still trying things out. Below are the areas your answers leaned towards,
+          plus a wider set of careers to explore — not a forced recommendation.
+        </p>
+        <span class="small">
+          You can retake the quiz later, or browse the full catalogue and open any career that
+          sounds interesting.
+        </span>
+      </div>
+
+      <h2 class="h5">Areas worth exploring</h2>
+      <div class="row g-3">
+        {% for row in explore_results %}
+          <div class="col-md-6 col-xl-3">
+            <div class="card sp-card h-100 sp-area-card">
+              <div class="card-body p-4">
+                <span class="sp-icon-sm">{{ row.area.icon|default:"🎯" }}</span>
+                <h3 class="h6 mt-2 mb-1">{{ row.area.name }}</h3>
+                <div class="progress sp-progress my-2">
+                  <div class="progress-bar" style="width: {{ row.percent }}%"></div>
+                </div>
+                <p class="small text-muted mb-0">{{ row.percent }}% · {{ row.explanation }}</p>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if recommended_categories %}
+      <div class="card sp-card mt-4">
+        <div class="card-body p-4">
+          <h2 class="h5 mb-1">Recommended career categories</h2>
+          <p class="text-muted small mb-3">
+            These catalogue categories belong to your interest areas. Open one to browse its
+            career fields and careers.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            {% for category in recommended_categories %}
+              <a class="sp-chip" href="{% url 'career_list' %}?category={{ category.slug }}">
+                {{ category.icon|default:"🎯" }} {{ category.name }}
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card sp-card mt-4">
+      <div class="card-body p-4">
+        <h2 class="h5 mb-1">How your interest areas compare</h2>
+        <p class="text-muted small mb-3">
+          Every area your answers touched is shown. A score is the share of the available points
+          your choices earned, so the comparison is consistent.
+        </p>
+        {% for row in area_results %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center small mb-1">
+              <span class="fw-semibold">
+                {{ row.area.name }}
+                {% if row.is_primary %}
+                  <span class="badge bg-primary-subtle text-primary-emphasis ms-1">Primary</span>
+                {% elif row.is_secondary %}
+                  <span class="badge bg-info-subtle text-info-emphasis ms-1">Secondary</span>
+                {% endif %}
+              </span>
+              <span class="text-muted">{{ row.percent }}%</span>
+            </div>
+            <div class="progress sp-progress">
+              <div class="progress-bar{% if row.is_secondary %} sp-bar-secondary{% endif %}"
+                   style="width: {{ row.percent }}%"></div>
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">No areas could be scored from these answers.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if style_rows %}
+      <div class="card sp-card mt-4">
+        <div class="card-body p-4">
+          <h2 class="h5 mb-1">How you like to work</h2>
+          <p class="text-muted small mb-3">
+            The same answers also describe your working style. This is not a career — it is a
+            clue about the kind of tasks you enjoy.
+          </p>
+          <div class="row g-3">
+            {% for row in style_rows %}
+              <div class="col-sm-6 col-lg-4">
+                <div class="border rounded-3 p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">{{ row.style.name }}</span>
+                    <span class="small text-muted">{{ row.percent }}%</span>
+                  </div>
+                  <div class="progress sp-progress my-2">
+                    <div class="progress-bar sp-bar-secondary" style="width: {{ row.percent }}%"></div>
+                  </div>
+                  <p class="small text-muted mb-0">{{ row.style.description }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% for block in area_blocks %}
+      <section class="mt-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+          <div>
+            <h2 class="h4 mb-1">Careers in {{ block.area.name }}</h2>
+            <p class="text-muted small mb-0">
+              {{ block.result.percent }}% interest fit · {{ block.result.explanation }}
+            </p>
+          </div>
+          {% if block.categories %}
+            <a href="{% url 'career_list' %}?category={{ block.categories.0.slug }}"
+               class="btn btn-sm btn-outline-secondary">Browse this category</a>
+          {% endif %}
+        </div>
+
+        {% if block.fields %}
+          <p class="small text-muted mb-2">Matching career fields</p>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            {% for field in block.fields %}
+              <a class="sp-chip" href="{% url 'career_list' %}?field={{ field.slug }}">{{ field.name }}</a>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+          {% for item in block.careers %}
+            <div class="col-md-6 col-xl-4">
+              <div class="card sp-card h-100">
+                <div class="card-body p-4 d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <h3 class="h6 mb-1">
+                      <a href="{% url 'career_detail' item.career.slug %}"
+                         class="text-decoration-none">{{ item.career.title }}</a>
+                    </h3>
+                    <span class="badge sp-badge-soft">{{ item.score }}%</span>
+                  </div>
+                  <p class="text-muted small mb-3">
+                    {{ item.career.summary|default:item.career.description|truncatechars:140 }}
+                  </p>
+                  <p class="small mb-3"><i class="bi bi-info-circle"></i> {{ item.why }}</p>
+                  <div class="d-flex flex-wrap gap-2 mt-auto">
+                    <a class="btn btn-sm btn-outline-secondary"
+                       href="{% url 'career_detail' item.career.slug %}">View profile</a>
+                    <form method="post" action="{% url 'choose_career' item.career.slug %}">
+                      {% csrf_token %}
+                      <button class="btn btn-sm sp-btn-primary" type="submit">
+                        Explore and assess skills
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="col-12">
+              <p class="text-muted small mb-0">
+                No scored careers are available in this area yet.
+              </p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+
+    {% if top_matches %}
+      <div class="card sp-card mt-5">
+        <div class="card-body p-4">
+          <h2 class="h5 mb-1">Your best overall career matches</h2>
+          <p class="text-muted small mb-3">
+            The same Python rule-based engine used across SkillPath compares your interest
+            profile with every career. {{ scored_count }} careers could be scored honestly.
+          </p>
+          {% for rec in top_matches %}
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <a href="{% url 'career_detail' rec.career.slug %}"
+                   class="fw-semibold text-decoration-none">{{ rec.career.title }}</a>
+                <span class="fw-bold sp-text-primary">{{ rec.score }}%</span>
+              </div>
+              <div class="progress sp-progress mt-1">
+                <div class="progress-bar" style="width: {{ rec.score }}%"></div>
+              </div>
+            </div>
+          {% endfor %}
+          <a href="{% url 'career_list' %}" class="small">Browse the full catalogue</a>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="alert alert-info mt-4">
+      <h2 class="h6 alert-heading"><i class="bi bi-compass"></i> Use this as a starting point</h2>
+      <p class="mb-1">
+        These results are guidance for career exploration, not a final decision about your future.
+        Interests grow and change, and many careers combine several areas.
+      </p>
+      <p class="mb-0 small">
+        Open a few career profiles, compare their tasks and skills, talk to people doing the work,
+        and choose the career that feels right for you. You can retake this quiz at any time.
+      </p>
+    </div>
+
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}Interest quiz — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <p class="text-uppercase small text-muted mb-1">Step 2 of 3 · Interest quiz</p>
+      <h1 class="h2">What kind of work fits you?</h1>
+      <p class="text-muted">
+        {{ question_total }} short scenarios about school, friends and everyday choices.
+        There are no right answers and no career names — just pick what you would most like to do.
+      </p>
+
+      <div class="row g-3 my-4">
+        <div class="col-4">
+          <div class="sp-stat p-3 text-center h-100">
+            <div class="sp-stat-value">{{ question_total }}</div>
+            <div class="sp-stat-label">scenarios</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="sp-stat p-3 text-center h-100">
+            <div class="sp-stat-value">{{ area_total }}</div>
+            <div class="sp-stat-label">interest areas</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="sp-stat p-3 text-center h-100">
+            <div class="sp-stat-value">~6</div>
+            <div class="sp-stat-label">minutes</div>
+          </div>
+        </div>
+      </div>
+
+      {% if session %}
+        <div class="alert alert-info">
+          <i class="bi bi-bookmark-check"></i>
+          You have answered {{ answered_count }} of {{ question_total }} questions.
+          Your answers are saved, so you can continue where you stopped.
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="start">
+            <button class="btn sp-btn-primary btn-lg" type="submit">
+              Continue the quiz <i class="bi bi-arrow-right"></i>
+            </button>
+          </form>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="restart">
+            <button class="btn btn-outline-secondary btn-lg" type="submit">Start over</button>
+          </form>
+        </div>
+      {% elif last_completed %}
+        <div class="alert alert-success">
+          <i class="bi bi-check-circle-fill"></i>
+          You finished the quiz on {{ last_completed.completed_at|date:"j M Y" }}.
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'recommendations' %}" class="btn sp-btn-primary btn-lg">
+            See my results <i class="bi bi-arrow-right"></i>
+          </a>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="start">
+            <button class="btn btn-outline-secondary btn-lg" type="submit">Retake the quiz</button>
+          </form>
+        </div>
+      {% else %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="start">
+          <button class="btn sp-btn-primary btn-lg" type="submit">
+            Start the quiz <i class="bi bi-arrow-right"></i>
+          </button>
+        </form>
+      {% endif %}
+
+      <p class="small text-muted mt-3 mb-0">
+        One question at a time. You can go back and change an answer at any point.
+      </p>
+
+      <div class="card sp-card mt-4">
+        <div class="card-body p-4">
+          <h5>How the scoring works</h5>
+          <ul class="sp-list small text-muted mb-0">
+            <li>Every answer adds points to the interest areas it matches.</li>
+            <li>
+              Your score for an area is the points you collected divided by the points you could
+              have collected. Nothing is random and nothing is invented.
+            </li>
+            <li>You can have more than one strong area. SkillPath does not force one answer.</li>
+            <li>Results are guidance for exploration, not a decision about your future.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card sp-card mb-4">
+        <div class="card-body p-4">
+          <h5 class="mb-3">What the quiz looks at</h5>
+          <div class="d-flex flex-wrap gap-2">
+            {% for style in style_list %}
+              <span class="sp-chip" title="{{ style.description }}">{{ style.name }}</span>
+            {% endfor %}
+          </div>
+          <p class="small text-muted mt-3 mb-0">
+            These are ways of working, not careers. Your strongest styles appear in your results.
+          </p>
+        </div>
+      </div>
+
+      <div class="card sp-card">
+        <div class="card-body p-4">
+          <h5 class="mb-3">Areas it covers</h5>
+          <ul class="list-unstyled small mb-0">
+            {% for area in area_list %}
+              <li class="d-flex gap-2 py-1 border-bottom">
+                <span class="sp-icon-sm">{{ area.icon|default:"🎯" }}</span>
+                <span>
+                  <span class="fw-semibold d-block">{{ area.name }}</span>
+                  <span class="text-muted">{{ area.description }}</span>
+                </span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if extra_rows %}
+    <div class="card sp-card mt-4" id="extra-interests">
+      <div class="card-body p-4">
+        <h5>Your own interests</h5>
+        <p class="text-muted small">
+          You asked SkillPath to add these interests and an administrator approved them. Rate how
+          much each one sounds like you. They count towards your career matches.
+        </p>
+        <form method="post" action="{% url 'rate_extra_interests' %}">
+          {% csrf_token %}
+          {% for row in extra_rows %}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top py-2">
+              <span class="fw-semibold">{{ row.interest.name }}</span>
+              <div class="d-flex flex-wrap gap-3">
+                {% for value in scale %}
+                  <div class="form-check form-check-inline mb-0">
+                    <input class="form-check-input" type="radio"
+                           name="extra_{{ row.interest.id }}" value="{{ value }}"
+                           id="extra-{{ row.interest.id }}-{{ value }}"
+                           {% if row.rating == value %}checked{% endif %}>
+                    <label class="form-check-label small" for="extra-{{ row.interest.id }}-{{ value }}">{{ value }}</label>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+          <button class="btn btn-sm sp-btn-primary mt-3" type="submit">Save these ratings</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="card sp-card mt-4" id="custom-interest">
+    <div class="card-body p-4">
+      <h5 class="mb-1">Other / Add your own interest</h5>
+      <p class="text-muted small mb-3">
+        Not covered by the quiz? Add up to five interests of your own. An administrator reviews
+        them; once approved you can rate them on this page and they join your career matching.
+      </p>
+
+      <form method="post" action="{% url 'interest_request' %}">
+        {% csrf_token %}
+        <div id="custom-interest-rows">
+          <div class="row g-2 mb-2 custom-interest-row">
+            <div class="col-md-5">
+              <input class="form-control" type="text" name="interest_name" maxlength="120"
+                     placeholder="Interest, e.g. Astronomy" aria-label="Interest name">
+            </div>
+            <div class="col-md-5">
+              <input class="form-control" type="text" name="interest_explanation" maxlength="500"
+                     placeholder="Optional: why are you interested?" aria-label="Explanation">
+            </div>
+            <div class="col-md-2 d-grid">
+              <button class="btn btn-outline-secondary remove-row" type="button">Remove</button>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-sm btn-outline-secondary" type="button" id="add-interest-row">
+            <i class="bi bi-plus-lg"></i> Add another
+          </button>
+          <button class="btn btn-sm sp-btn-primary" type="submit">Submit for review</button>
+        </div>
+      </form>
+
+      {% if interest_requests %}
+        <h6 class="mt-4">Your custom interests</h6>
+        <ul class="list-unstyled small mb-0">
+          {% for item in interest_requests %}
+            <li class="d-flex justify-content-between align-items-start gap-2 border-top py-2">
+              <span>
+                {{ item.interest_name }}
+                {% if item.admin_note %}
+                  <span class="d-block text-muted">Note: {{ item.admin_note }}</span>
+                {% endif %}
+              </span>
+              {% include "core/_status_badge.html" with status=item.status %}
+            </li>
+          {% endfor %}
+        </ul>
+        <a href="{% url 'my_requests' %}" class="small">See all my requests</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<template id="custom-interest-row-template">
+  <div class="row g-2 mb-2 custom-interest-row">
+    <div class="col-md-5">
+      <input class="form-control" type="text" name="interest_name" maxlength="120"
+             placeholder="Interest, e.g. Astronomy" aria-label="Interest name">
+    </div>
+    <div class="col-md-5">
+      <input class="form-control" type="text" name="interest_explanation" maxlength="500"
+             placeholder="Optional: why are you interested?" aria-label="Explanation">
+    </div>
+    <div class="col-md-2 d-grid">
+      <button class="btn btn-outline-secondary remove-row" type="button">Remove</button>
+    </div>
+  </div>
+</template>
+
+<script>
+  (function () {
+    const rows = document.getElementById("custom-interest-rows");
+    const template = document.getElementById("custom-interest-row-template");
+    const addButton = document.getElementById("add-interest-row");
+    if (!rows || !template || !addButton) return;
+
+    addButton.addEventListener("click", function () {
+      if (rows.querySelectorAll(".custom-interest-row").length >= 5) return;
+      rows.appendChild(template.content.cloneNode(true));
+    });
+
+    rows.addEventListener("click", function (event) {
+      if (!event.target.classList.contains("remove-row")) return;
+      if (rows.querySelectorAll(".custom-interest-row").length <= 1) return;
+      event.target.closest(".custom-interest-row").remove();
+    });
+  })();
+</script>
+{% endblock %}

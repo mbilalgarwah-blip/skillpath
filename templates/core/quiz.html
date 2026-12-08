@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Question {{ step }} of {{ total }} — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="sp-quiz-shell">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <span class="small text-muted">Question {{ step }} of {{ total }}</span>
+      <span class="small text-muted">{{ answered_count }} answered · saved automatically</span>
+    </div>
+    <div class="progress sp-progress sp-quiz-progress mb-4" role="progressbar"
+         aria-label="Quiz progress" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar" style="width: {{ percent }}%"></div>
+    </div>
+
+    <div class="card sp-card">
+      <div class="card-body p-4 p-md-5">
+        {% if error %}
+          <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <p class="text-uppercase small text-muted mb-2">Scenario</p>
+        <h1 class="h3 mb-3">{{ question.prompt }}</h1>
+        {% if question.help_text %}
+          <p class="text-muted">{{ question.help_text }}</p>
+        {% endif %}
+
+        <form method="post" class="mt-4">
+          {% csrf_token %}
+          <input type="hidden" name="step" value="{{ step }}">
+          <div class="d-grid gap-2">
+            {% for option in question.options.all %}
+              <label class="sp-quiz-option">
+                <input class="form-check-input" type="radio" name="option" value="{{ option.id }}"
+                       {% if selected_id == option.id %}checked{% endif %} required>
+                <span class="sp-quiz-letter">{{ forloop.counter }}</span>
+                <span class="sp-quiz-text">{{ option.text }}</span>
+              </label>
+            {% empty %}
+              <p class="text-muted mb-0">This question has no answer choices yet.</p>
+            {% endfor %}
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
+            {% if step > 1 %}
+              <a class="btn btn-outline-secondary" href="{% url 'quiz' %}?step={{ prev_step }}">
+                <i class="bi bi-arrow-left"></i> Back
+              </a>
+            {% else %}
+              <a class="btn btn-outline-secondary" href="{% url 'assessment' %}">
+                Save and exit
+              </a>
+            {% endif %}
+            <button class="btn sp-btn-primary btn-lg" type="submit">
+              {% if is_last %}See my results{% else %}Next question{% endif %}
+              <i class="bi bi-arrow-right"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card sp-card mt-4">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h6 class="mb-0">Your answers</h6>
+          <span class="small text-muted">Tap a number to go back and change it</span>
+        </div>
+        <div class="sp-quiz-nav">
+          {% for item in questions_nav %}
+            <a class="sp-quiz-dot{% if item.current %} current{% elif item.answered %} answered{% endif %}"
+               href="{% url 'quiz' %}?step={{ item.number }}"
+               aria-label="Question {{ item.number }}{% if item.answered %} (answered){% endif %}"
+               {% if item.current %}aria-current="step"{% endif %}>{{ item.number }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
