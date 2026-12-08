@@ -1,0 +1,17 @@
+# Local Docker run with a persistent SQLite volume.
+#   docker compose up --build
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: "change-this-to-a-long-random-string"
+      DJANGO_ALLOWED_HOSTS: "*"
+      SQLITE_PATH: "/data/db.sqlite3"
+    volumes:
+      - skillpath-data:/data
+
+volumes:
+  skillpath-data:
